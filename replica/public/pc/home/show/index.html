@@ -44,23 +44,33 @@
           <button class="button" id="ycBtn">筛选异常</button>
         </div>
 
-        <table class="table">
-          <thead>
-            <tr>
-              <th>归属地</th>
-              <th>地区编号</th>
-              <th>开关数量</th>
-              <th>安装地点</th>
-              <th>备注</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody id="listBody">
-            <tr>
-              <td class="muted" colspan="6">加载中...</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-wrapper">
+          <table class="table" id="listTable">
+            <colgroup>
+              <col style="width:12%">
+              <col style="width:12%">
+              <col style="width:10%">
+              <col style="width:42%">
+              <col style="width:12%">
+              <col style="width:12%">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>归属地</th>
+                <th>地区编号</th>
+                <th>开关数量</th>
+                <th>安装地点</th>
+                <th>备注</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="listBody">
+              <tr>
+                <td class="muted" colspan="6">加载中...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         <div class="pagination">
           <span>共 4 条</span>
@@ -92,12 +102,19 @@
         tr.appendChild(createCell(item.bz || ""));
 
         const opTd = document.createElement("td");
-        opTd.innerHTML = `
-          <a class="link-btn" href="/pc/home/tqshow/detaild/?gsd=${item.gsd}&tqbh=${item.tqbh}">地区详情</a>
-          <a class="link-btn" href="/pc/home/tqshow/dlqs/?gsd=${item.gsd}&tqbh=${item.tqbh}">电气趋势</a>
-          <a class="link-btn" href="/pc/home/tqshow/hxkg/?gsd=${item.gsd}&tqbh=${item.tqbh}">开关</a>
-          <a class="link-btn" href="/pc/home/tqshow/hxjl/?gsd=${item.gsd}&tqbh=${item.tqbh}">记录</a>
-        `;
+        const ops = [
+          { href: `/pc/home/tqshow/detaild/?gsd=${item.gsd}&tqbh=${item.tqbh}`, text: "地区详情" },
+          { href: `/pc/home/tqshow/dlqs/?gsd=${item.gsd}&tqbh=${item.tqbh}`, text: "电气趋势" },
+          { href: `/pc/home/tqshow/hxkg/?gsd=${item.gsd}&tqbh=${item.tqbh}`, text: "开关" },
+          { href: `/pc/home/tqshow/hxjl/?gsd=${item.gsd}&tqbh=${item.tqbh}`, text: "记录" }
+        ];
+        ops.forEach(o => {
+          const a = document.createElement("a");
+          a.className = "link-btn";
+          a.href = o.href;
+          a.textContent = o.text;
+          opTd.appendChild(a);
+        });
         tr.appendChild(opTd);
 
         listBody.appendChild(tr);

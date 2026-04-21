@@ -115,7 +115,10 @@
         tr.appendChild(createCell(row.flow));
         tr.appendChild(createCell(String(row.count)));
         const op = document.createElement("td");
-        op.innerHTML = '<button class="button">趋势图</button>';
+        const btn = document.createElement("button");
+        btn.className = "button";
+        btn.textContent = "趋势图";
+        op.appendChild(btn);
         tr.appendChild(op);
         switchBody.appendChild(tr);
       });

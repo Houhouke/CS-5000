@@ -227,6 +227,16 @@ html, body {
   word-break: break-word;
 }
 
+/* 首页列表：允许安装地点（第4列）和备注（第5列）换行 */
+#listTable td:nth-child(4),
+#listTable th:nth-child(4),
+#listTable td:nth-child(5),
+#listTable th:nth-child(5) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .pagination {
   display: flex;
   align-items: center;
