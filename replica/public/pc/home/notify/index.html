@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>通知</title>
+  <link rel="stylesheet" href="/assets/base.css" />
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      SXBPHZL
+      <div class="top-menu">
+        <button class="top-link-btn" type="button">功能</button>
+        <div class="top-dropdown">
+          <a href="#" data-profile>修改信息</a>
+          <a href="#" data-logout>退出账号</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="main">
+      <aside class="sidebar">
+        <a class="nav-item" data-key="home" href="/pc/home/show/">
+          <span class="icon">🏠</span>
+          <span>地区</span>
+        </a>
+        <a class="nav-item" data-key="notify" href="/pc/home/notify/">
+          <span class="icon">🔔</span>
+          <span>通知</span>
+        </a>
+      </aside>
+
+      <section class="content">
+        <div class="toolbar">
+          <input class="date-input" type="date" value="2026-04-17" />
+          <button class="button" id="filterBtn">筛选全部通知</button>
+        </div>
+
+        <table class="table">
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>开关</th>
+              <th>通知内容</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="notifyBody">
+            <tr>
+              <td class="notice-empty" colspan="4">暂无数据</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="pagination">
+          <span>共 0 条</span>
+          <select class="select">
+            <option>20条/页</option>
+          </select>
+          <button class="page-btn">&lt;</button>
+          <button class="page-btn page-current">1</button>
+          <button class="page-btn">&gt;</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="/assets/base.js"></script>
+  <script>
+    setActiveNav("notify");
+
+    function loadNotify() {
+      requestJson("/api/unbalanced/getDlNotify.do", {
+        pagenum: 20,
+        pagebegin: 1,
+        usernameKey: "demo",
+        ndate: "2026-04-17"
+      }).then((data) => {
+        const body = document.getElementById("notifyBody");
+        body.innerHTML = "";
+        if (!data.List || data.List.length === 0) {
+          body.innerHTML = '<tr><td class="notice-empty" colspan="4">暂无数据</td></tr>';
+          return;
+        }
+      });
+    }
+
+    document.getElementById("filterBtn").addEventListener("click", loadNotify);
+    loadNotify();
+  </script>
+</body>
+</html>

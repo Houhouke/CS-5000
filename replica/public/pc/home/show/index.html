@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>首页（列表）</title>
+  <link rel="stylesheet" href="/assets/base.css" />
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      SXBPHZL
+      <div class="top-menu">
+        <button class="top-link-btn" type="button">功能</button>
+        <div class="top-dropdown">
+          <a href="#" data-profile>修改信息</a>
+          <a href="#" data-logout>退出账号</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="main">
+      <aside class="sidebar">
+        <a class="nav-item" data-key="home" href="/pc/home/show/">
+          <span class="icon">🏠</span>
+          <span>地区</span>
+        </a>
+        <a class="nav-item" data-key="notify" href="/pc/home/notify/">
+          <span class="icon">🔔</span>
+          <span>通知</span>
+        </a>
+      </aside>
+
+      <section class="content">
+        <div class="toolbar">
+          <span class="muted">选择省/市</span>
+          <select class="select" id="citySelect">
+            <option>试试搜索：广州</option>
+          </select>
+          <span class="muted">安装地点</span>
+          <input class="input" id="addressInput" placeholder="请输入安装地点" />
+          <button class="button" id="searchBtn">查询</button>
+          <button class="button" id="resetBtn">重置</button>
+          <button class="button" id="ycBtn">筛选异常</button>
+        </div>
+
+        <table class="table">
+          <thead>
+            <tr>
+              <th>归属地</th>
+              <th>地区编号</th>
+              <th>开关数量</th>
+              <th>安装地点</th>
+              <th>备注</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="listBody">
+            <tr>
+              <td class="muted" colspan="6">加载中...</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="pagination">
+          <span>共 4 条</span>
+          <select class="select">
+            <option>20条/页</option>
+          </select>
+          <button class="page-btn">&lt;</button>
+          <button class="page-btn page-current">1</button>
+          <button class="page-btn">&gt;</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="/assets/base.js"></script>
+  <script>
+    setActiveNav("home");
+
+    const listBody = document.getElementById("listBody");
+
+    function renderRows(items) {
+      listBody.innerHTML = "";
+      items.forEach((item) => {
+        const tr = document.createElement("tr");
+        tr.appendChild(createCell(item.gsd));
+        tr.appendChild(createCell(String(item.tqbh)));
+        tr.appendChild(createCell(String(item.hxkgsl)));
+        tr.appendChild(createCell(item.azdd));
+        tr.appendChild(createCell(item.bz || ""));
+
+        const opTd = document.createElement("td");
+        opTd.innerHTML = `
+          <a class="link-btn" href="/pc/home/tqshow/detaild/?gsd=${item.gsd}&tqbh=${item.tqbh}">地区详情</a>
+          <a class="link-btn" href="/pc/home/tqshow/dlqs/?gsd=${item.gsd}&tqbh=${item.tqbh}">电气趋势</a>
+          <a class="link-btn" href="/pc/home/tqshow/hxkg/?gsd=${item.gsd}&tqbh=${item.tqbh}">开关</a>
+          <a class="link-btn" href="/pc/home/tqshow/hxjl/?gsd=${item.gsd}&tqbh=${item.tqbh}">记录</a>
+        `;
+        tr.appendChild(opTd);
+
+        listBody.appendChild(tr);
+      });
+    }
+
+    function loadList() {
+      requestJson("/api/unbalanced/getgsdlist.do", {
+        userkey: "demo",
+        pagebegin: 1,
+        pagenum: 20
+      }).then((data) => {
+        renderRows(data.tqlist || []);
+      });
+    }
+
+    document.getElementById("ycBtn").addEventListener("click", () => {
+      requestJson("/api/unbalanced/getYcGsdList.do", {
+        userkey: "demo",
+        pagebegin: 1,
+        pagenum: 20
+      }).then((data) => {
+        renderRows(data.tqlist || []);
+      });
+    });
+
+    document.getElementById("searchBtn").addEventListener("click", () => {
+      requestJson("/api/unbalanced/getTqListByAddress.do", {
+        province: "河北省",
+        city: "石家庄市",
+        azdd: document.getElementById("addressInput").value.trim(),
+        userkey: "demo",
+        pagebegin: 1,
+        pagenum: 20
+      }).then((data) => {
+        renderRows(data.tqlist || []);
+      });
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("addressInput").value = "";
+      loadList();
+    });
+
+    loadList();
+  </script>
+</body>
+</html>

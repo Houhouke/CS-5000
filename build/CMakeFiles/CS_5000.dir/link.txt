@@ -1,0 +1,3 @@
+D:\qt\Tools\CMake_64\bin\cmake.exe -E rm -f CMakeFiles\CS_5000.dir/objects.a
+D:\qt\Tools\mingw1310_64\bin\ar.exe qc CMakeFiles\CS_5000.dir/objects.a @CMakeFiles\CS_5000.dir\objects1.rsp
+D:\qt\Tools\mingw1310_64\bin\g++.exe -g -mwindows -Wl,--whole-archive CMakeFiles\CS_5000.dir/objects.a -Wl,--no-whole-archive -o CS_5000.exe -Wl,--out-implib,libCS_5000.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles\CS_5000.dir\linkLibs.rsp

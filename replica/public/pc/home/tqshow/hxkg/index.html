@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>运行/开关</title>
+  <link rel="stylesheet" href="/assets/base.css" />
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      SXBPHZL
+      <div class="top-menu">
+        <button class="top-link-btn" type="button">功能</button>
+        <div class="top-dropdown">
+          <a href="#" data-profile>修改信息</a>
+          <a href="#" data-logout>退出账号</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="main">
+      <aside class="sidebar">
+        <a class="nav-item" data-key="home" href="/pc/home/show/">
+          <span class="icon">🏠</span>
+          <span>地区</span>
+        </a>
+        <a class="nav-item" data-key="notify" href="/pc/home/notify/">
+          <span class="icon">🔔</span>
+          <span>通知</span>
+        </a>
+      </aside>
+
+      <section class="content">
+        <div class="section-title">
+          <a class="back-link" href="/pc/home/show/">← 返回</a>
+          <span id="pageTitle">川M-100006: 四川省资阳市雁江区迎接镇杨麻沟 1大河村6社 - 100kVA</span>
+        </div>
+
+        <div class="tabs">
+          <a class="tab" id="tabDetail" href="#">台区详情</a>
+          <a class="tab" id="tabDlqs" href="#">电气趋势</a>
+          <a class="tab" id="tabHxjl" href="#">记录</a>
+          <a class="tab active" href="#">开关</a>
+        </div>
+
+        <div class="toolbar">
+          <button class="button" id="refreshBtn">刷新</button>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="table" id="switchTable">
+            <colgroup>
+              <col style="width:6%">
+              <col style="width:8%">
+              <col style="width:20%">
+              <col style="width:10%">
+              <col style="width:8%">
+              <col style="width:8%">
+              <col style="width:8%">
+              <col style="width:8%">
+              <col style="width:8%">
+              <col style="width:6%">
+              <col style="width:10%">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>编号</th>
+                <th>工作相线</th>
+                <th>最后通讯时间</th>
+                <th>工作状态</th>
+                <th>负载电流</th>
+                <th>A相电压</th>
+                <th>B相电压</th>
+                <th>C相电压</th>
+                <th>潮流方向</th>
+                <th>换相次数</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="switchBody">
+              <tr><td class="muted" colspan="11">加载中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="/assets/base.js"></script>
+  <script>
+    setActiveNav("home");
+    const query = getQuery();
+    const gsd = query.gsd || "川M";
+    const tqbh = query.tqbh || "100006";
+
+    document.getElementById("tabDetail").href = `/pc/home/tqshow/detaild/?gsd=${gsd}&tqbh=${tqbh}`;
+    document.getElementById("tabDlqs").href = `/pc/home/tqshow/dlqs/?gsd=${gsd}&tqbh=${tqbh}`;
+    document.getElementById("tabHxjl").href = `/pc/home/tqshow/hxjl/?gsd=${gsd}&tqbh=${tqbh}`;
+
+    const switchBody = document.getElementById("switchBody");
+
+    function renderSwitches(list) {
+      switchBody.innerHTML = "";
+      list.forEach((row, index) => {
+        const tr = document.createElement("tr");
+        tr.appendChild(createCell(String(index + 1)));
+        tr.appendChild(createCell(row.phase));
+        tr.appendChild(createCell(row.time));
+        tr.appendChild(createCell(row.status));
+        tr.appendChild(createCell(row.current));
+        tr.appendChild(createCell(row.va));
+        tr.appendChild(createCell(row.vb));
+        tr.appendChild(createCell(row.vc));
+        tr.appendChild(createCell(row.flow));
+        tr.appendChild(createCell(String(row.count)));
+        const op = document.createElement("td");
+        op.innerHTML = '<button class="button">趋势图</button>';
+        tr.appendChild(op);
+        switchBody.appendChild(tr);
+      });
+    }
+
+    function loadSwitches() {
+      requestJson("/api/unbalanced/gethxqdata.do", { gsd, tqbh })
+        .then((data) => {
+          renderSwitches(data.list || []);
+        });
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadSwitches);
+    loadSwitches();
+  </script>
+</body>
+</html>

@@ -1,0 +1,518 @@
+/*
+  基础样式：全站布局、头部、侧边栏、按钮、表格、表单
+  目标：尽量贴近截图的灰色头部 + 白色内容区 + 蓝色按钮
+*/
+
+:root {
+  --blue: #4b8df8;
+  --blue-dark: #3b79e1;
+  --header-gray: #cfd3d8;
+  --line: #e9eef5;
+  --text: #333333;
+  --muted: #8a94a6;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+  color: var(--text);
+  background: #ffffff;
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  height: 60px;
+  background: var(--header-gray);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  font-size: 28px;
+  letter-spacing: 2px;
+  font-weight: 600;
+}
+
+.top-menu {
+  position: absolute;
+  right: 20px;
+  top: 12px;
+}
+
+.top-link-btn {
+  background: none;
+  border: none;
+  color: var(--blue);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.top-dropdown {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 28px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  min-width: 110px;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08);
+  z-index: 10;
+}
+
+.top-dropdown a {
+  display: block;
+  padding: 8px 12px;
+  color: #4a5568;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.top-dropdown a:hover {
+  background: #f4f7fb;
+  color: var(--blue);
+}
+
+.top-menu:hover .top-dropdown {
+  display: block;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+}
+
+.sidebar {
+  width: 90px;
+  border-right: 1px solid #e3e6eb;
+  background: #ffffff;
+  padding-top: 14px;
+}
+
+.nav-item {
+  height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #5c6b7b;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.nav-item .icon {
+  width: 18px;
+  height: 18px;
+  display: inline-block;
+}
+
+.nav-item.active,
+.nav-item:hover {
+  color: var(--blue);
+}
+
+.content {
+  flex: 1;
+  padding: 14px 18px 28px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.input,
+.select,
+.date-input {
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 10px;
+  font-size: 13px;
+  color: #556070;
+  background: #ffffff;
+}
+
+.button {
+  height: 30px;
+  padding: 0 16px;
+  border-radius: 4px;
+  border: none;
+  background: var(--blue);
+  color: #ffffff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--blue-dark);
+}
+
+.link-btn {
+  color: var(--blue);
+  text-decoration: none;
+  margin-right: 10px;
+}
+
+.table {
+  table-layout: fixed;
+  width: 100%;
+  max-width: 1200px;
+  margin-left: 0;
+  margin-right: auto;
+  border-collapse: collapse;
+  border: 1px solid var(--line);
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.table th,
+.table td {
+  border: 1px solid var(--line);
+  padding: 10px 8px;
+  text-align: left;
+  color: #4a5568;
+  white-space: nowrap;
+}
+
+.table thead th {
+  background: #f7f9fc;
+  font-weight: 600;
+  color: #748197;
+}
+
+.table .muted {
+  color: var(--muted);
+}
+
+/* 开关页面：表格单元格居中显示 */
+#switchTable th,
+#switchTable td {
+  text-align: center;
+}
+
+/* wrapper for horizontal scrolling on small screens */
+.table-wrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Allow wrapping for detail table value columns (2nd and 4th) */
+#detailTable td:nth-child(2),
+#detailTable td:nth-child(4),
+#detailTable th:nth-child(2),
+#detailTable th:nth-child(4) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Allow wrapping for switch table 3rd column (最后通讯时间) */
+#switchTable td:nth-child(3),
+#switchTable th:nth-child(3) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  color: #6b778c;
+  font-size: 13px;
+}
+
+.page-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.page-current {
+  background: var(--blue);
+  color: #ffffff;
+  border-color: var(--blue);
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+
+.tab {
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: #5a667a;
+  font-size: 13px;
+  border-radius: 4px 4px 0 0;
+  text-decoration: none;
+}
+
+.tab.active {
+  background: var(--blue);
+  color: #ffffff;
+  border-color: var(--blue);
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+.back-link {
+  color: var(--blue);
+  text-decoration: none;
+}
+
+.card {
+  border: 1px solid var(--line);
+  background: #ffffff;
+  padding: 10px;
+}
+
+/* 电气趋势自定义 Tooltip */
+.chart-tooltip {
+  position: absolute;
+  display: none;
+  min-width: 180px;
+  max-width: 320px;
+  background: #ffffff;
+  color: #1f2937;
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  padding: 5px 12px;
+  pointer-events: none;
+  z-index: 20;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.chart-tooltip .tooltip-time {
+  font-size: 13px;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 2px;
+  display: none;
+}
+
+.chart-tooltip .tooltip-datetime {
+  font-size: 14px;
+  font-weight: 500;
+  color: #6b7280;
+  margin-bottom: 1px;
+}
+
+.chart-tooltip .tooltip-group {
+  padding: 6px 0;
+}
+
+.chart-tooltip .tooltip-divider {
+  height: 2px;
+  background: #e5e7eb;
+  margin: 1px 0;
+}
+
+.chart-tooltip .tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 3px 0;
+}
+
+.chart-tooltip .tooltip-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.chart-tooltip .tooltip-marker {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  display: inline-block;
+}
+
+.chart-tooltip .tooltip-marker.circle {
+  border-radius: 50%;
+}
+
+.chart-tooltip .tooltip-marker.diamond {
+  transform: rotate(45deg);
+  border-radius: 0;
+}
+
+.chart-tooltip .tooltip-name {
+  white-space: nowrap;
+}
+
+.chart-tooltip .tooltip-value {
+  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
+  color: #111827;
+}
+
+.chart-wrap {
+  border: 1px solid var(--line);
+  background: #222;
+  padding: 10px;
+  position: relative;
+}
+
+.chart-title {
+  color: #ffffff;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.notice-empty {
+  text-align: center;
+  padding: 24px 0;
+  color: #97a1b2;
+}
+
+/* 个人信息弹窗样式 */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99;
+}
+
+.modal {
+  width: 640px;
+  background: #ffffff;
+  border-radius: 4px;
+  padding: 20px 26px 18px;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12);
+}
+
+.modal-title {
+  text-align: center;
+  font-size: 16px;
+  color: #4a5568;
+  margin-bottom: 10px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px 12px;
+  font-size: 13px;
+  align-items: center;
+}
+
+.form-label {
+  text-align: right;
+  color: #6b778c;
+}
+
+.login-required {
+  color: #ff5b5b;
+  margin-right: 4px;
+}
+
+.form-input {
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 10px;
+  color: #556070;
+}
+
+.form-input[readonly] {
+  background: #f7f9fc;
+  color: #8a94a6;
+}
+
+.input-with-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.input-with-icon .form-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.icon-btn {
+  height: 30px;
+  width: 44px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: #6b778c;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.form-radio {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: #556070;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.btn-outline {
+  height: 30px;
+  padding: 0 16px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: #556070;
+  cursor: pointer;
+}

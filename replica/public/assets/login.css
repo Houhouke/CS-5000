@@ -1,0 +1,98 @@
+/* 登录页样式：复刻截图中的蓝色背景和白色卡片 */
+
+.login-page {
+  min-height: 100vh;
+  background: #7bb9ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-card {
+  width: 380px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 28px 30px 26px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  text-align: center;
+}
+
+.login-title {
+  margin: 6px 0 18px;
+  font-size: 22px;
+  letter-spacing: 2px;
+}
+
+.login-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.login-label {
+  width: 80px;
+  text-align: right;
+  font-size: 14px;
+  color: #666;
+}
+
+.login-required {
+  color: #ff5b5b;
+  margin-right: 4px;
+}
+
+.login-input {
+  flex: 1;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #d9dfe7;
+  border-radius: 4px;
+  font-size: 14px;
+  outline: none;
+}
+
+.login-input-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.login-input-wrap .login-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.login-eye {
+  width: 44px;
+  height: 30px;
+  border-radius: 4px;
+  border: 1px solid #d9dfe7;
+  background: #ffffff;
+  color: #6b778c;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.login-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.login-btn {
+  min-width: 66px;
+  height: 30px;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  background: #4b8df8;
+  color: #ffffff;
+}
+
+.login-btn.secondary {
+  background: #5aa0ff;
+}

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>事件记录</title>
+  <link rel="stylesheet" href="/assets/base.css" />
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      SXBPHZL
+      <div class="top-menu">
+        <button class="top-link-btn" type="button">功能</button>
+        <div class="top-dropdown">
+          <a href="#" data-profile>修改信息</a>
+          <a href="#" data-logout>退出账号</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="main">
+      <aside class="sidebar">
+        <a class="nav-item" data-key="home" href="/pc/home/show/">
+          <span class="icon">🏠</span>
+          <span>地区</span>
+        </a>
+        <a class="nav-item" data-key="notify" href="/pc/home/notify/">
+          <span class="icon">🔔</span>
+          <span>通知</span>
+        </a>
+      </aside>
+
+      <section class="content">
+        <div class="section-title">
+          <a class="back-link" href="/pc/home/show/">← 返回</a>
+          <span id="pageTitle">川M-100006: 四川省资阳市雁江区迎接镇杨麻沟 1大河村6社 - 100kVA</span>
+        </div>
+
+        <div class="tabs">
+          <a class="tab" id="tabDetail" href="#">台区详情</a>
+          <a class="tab" id="tabDlqs" href="#">电气趋势</a>
+          <a class="tab active" href="#">记录</a>
+          <a class="tab" id="tabHxkg" href="#">开关</a>
+        </div>
+
+        <div class="toolbar">
+          <input class="date-input" type="date" value="2026-04-17" />
+          <input class="input" placeholder="请输入开关编号" />
+          <button class="button" id="searchBtn">查询</button>
+          <button class="button" id="refreshBtn">刷新</button>
+        </div>
+
+        <table class="table">
+          <thead>
+            <tr>
+              <th>开关编号</th>
+              <th>换相时间</th>
+              <th>换相前所在相线</th>
+              <th>换相后所在相线</th>
+              <th>负载电流</th>
+            </tr>
+          </thead>
+          <tbody id="eventBody">
+            <tr>
+              <td class="notice-empty" colspan="5">暂无数据</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="pagination">
+          <span>共 0 条</span>
+          <select class="select">
+            <option>20条/页</option>
+          </select>
+          <button class="page-btn">&lt;</button>
+          <button class="page-btn page-current">1</button>
+          <button class="page-btn">&gt;</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="/assets/base.js"></script>
+  <script>
+    setActiveNav("home");
+    const query = getQuery();
+    const gsd = query.gsd || "川M";
+    const tqbh = query.tqbh || "100006";
+
+    document.getElementById("tabDetail").href = `/pc/home/tqshow/detaild/?gsd=${gsd}&tqbh=${tqbh}`;
+    document.getElementById("tabDlqs").href = `/pc/home/tqshow/dlqs/?gsd=${gsd}&tqbh=${tqbh}`;
+    document.getElementById("tabHxkg").href = `/pc/home/tqshow/hxkg/?gsd=${gsd}&tqbh=${tqbh}`;
+
+    function loadEvents() {
+      requestJson("/api/unbalanced/getevent.do", {
+        gsd,
+        tqbh,
+        beftime: "2026-04-17 00:00:00",
+        afttime: "2026-04-17 23:59:59",
+        pagebegin: 1,
+        pagenum: 20
+      }).then((data) => {
+        const body = document.getElementById("eventBody");
+        body.innerHTML = "";
+        if (!data.hxeventList || data.hxeventList.length === 0) {
+          body.innerHTML = '<tr><td class="notice-empty" colspan="5">暂无数据</td></tr>';
+          return;
+        }
+      });
+    }
+
+    document.getElementById("searchBtn").addEventListener("click", loadEvents);
+    document.getElementById("refreshBtn").addEventListener("click", loadEvents);
+    loadEvents();
+  </script>
+</body>
+</html>

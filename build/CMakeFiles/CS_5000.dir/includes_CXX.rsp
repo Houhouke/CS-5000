@@ -1,0 +1,1 @@
+-I"D:/CS-5000/build" -I"D:/CS-5000" -I"D:/CS-5000/build/CS_5000_autogen/include" -isystem D:/qt/6.11.0/mingw_64/include/QtWidgets -isystem D:/qt/6.11.0/mingw_64/include -isystem D:/qt/6.11.0/mingw_64/include/QtCore -isystem "D:/qt/6.11.0/mingw_64/mkspecs/win32-g++" -isystem D:/qt/6.11.0/mingw_64/include/QtGui

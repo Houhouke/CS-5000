@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>电气趋势</title>
+  <link rel="stylesheet" href="/assets/base.css" />
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      SXBPHZL
+      <div class="top-menu">
+        <button class="top-link-btn" type="button">功能</button>
+        <div class="top-dropdown">
+          <a href="#" data-profile>修改信息</a>
+          <a href="#" data-logout>退出账号</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="main">
+      <aside class="sidebar">
+        <a class="nav-item" data-key="home" href="/pc/home/show/">
+          <span class="icon">🏠</span>
+          <span>地区</span>
+        </a>
+        <a class="nav-item" data-key="notify" href="/pc/home/notify/">
+          <span class="icon">🔔</span>
+          <span>通知</span>
+        </a>
+      </aside>
+
+      <section class="content">
+        <div class="section-title">
+          <a class="back-link" href="/pc/home/show/">← 返回</a>
+          <span id="pageTitle">川M-100006: 四川省资阳市雁江区迎接镇杨麻沟 1大河村6社 - 100kVA</span>
+        </div>
+
+        <div class="tabs">
+          <a class="tab" id="tabDetail" href="#">台区详情</a>
+          <a class="tab active" href="#">电气趋势</a>
+          <a class="tab" id="tabHxjl" href="#">记录</a>
+          <a class="tab" id="tabHxkg" href="#">开关</a>
+        </div>
+
+        <div class="toolbar">
+          <input class="date-input" type="date" value="2026-04-17" />
+          <select class="select"  id="timePointSelect">
+            <option value="">时间点</option>
+          </select>
+          <button class="button" id="fetchBtn">召测</button>
+        </div>
+
+        <div class="chart-wrap">
+          <div class="chart-legend">
+            <span class="legend-dot" style="background:#f2d21b"></span> Ia
+            <span class="legend-dot" style="background:#00c853"></span> Ib
+            <span class="legend-dot" style="background:#ff3d00"></span> Ic
+            <span class="legend-dot" style="background:#1e88e5"></span> In
+          </div>
+          <canvas id="currentChart" height="60"></canvas>
+          <div class="chart-tooltip" id="currentTooltip"></div>
+        </div>
+
+        <div class="chart-wrap" style="margin-top:10px;">
+         <div class="chart-legend">
+           <span class="legend-dot" style="background:#ffd54f; border-radius:0; transform:rotate(45deg);"></span> Ua
+           <span class="legend-dot" style="background:#69f0ae; border-radius:0; transform:rotate(45deg);"></span> Ub
+           <span class="legend-dot" style="background:#ff5252; border-radius:0; transform:rotate(45deg);"></span> Uc
+         </div>
+          <canvas id="voltageChart" height="60"></canvas>
+          <div class="chart-tooltip" id="voltageTooltip"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="/assets/base.js"></script>
+  <script>
+    setActiveNav("home");
+    const query = getQuery();
+    const gsd = query.gsd || "川M";
+    const tqbh = query.tqbh || "100006";
+
+    document.getElementById("tabDetail").href = `/pc/home/tqshow/detaild/?gsd=${gsd}&tqbh=${tqbh}`;
+    document.getElementById("tabHxjl").href = `/pc/home/tqshow/hxjl/?gsd=${gsd}&tqbh=${tqbh}`;
+    document.getElementById("tabHxkg").href = `/pc/home/tqshow/hxkg/?gsd=${gsd}&tqbh=${tqbh}`;
+
+    const currentCtx = document.getElementById("currentChart").getContext("2d");
+    const voltageCtx = document.getElementById("voltageChart").getContext("2d");
+    const dateInputEl = document.querySelector(".date-input");
+    const currentTooltipEl = document.getElementById("currentTooltip");
+    const timePointSelectEl = document.getElementById("timePointSelect");
+    const voltageTooltipEl = document.getElementById("voltageTooltip");
+    const sharedTooltipEl = currentTooltipEl;
+    let currentChart;
+    let voltageChart;
+    let latestTrendData = null;
+    let latestMeasurementDate = "";
+    let selectedTimeIndex = null;
+    let hoverSyncFrame = null;
+    let pendingHoverSync = null;
+    let lastHoverAnchorChart = null;
+    let lastTooltipIndex = null;
+
+    function buildLabels() {
+      const labels = [];
+        for (let minutes = 0; minutes < 24 * 60; minutes += 15) {
+        const hh = String(Math.floor(minutes / 60)).padStart(2, "0");
+        const mm = String(minutes % 60).padStart(2, "0");
+        labels.push(`${hh}:${mm}`);
+      }
+      return labels;
+    }
+
+    function normalizeSeries(series, length) {
+      const data = Array.isArray(series) ? series.slice(0, length) : [];
+      while (data.length < length) data.push(null);
+      return data;
+    }
+
+    function formatValue(value, unit) {
+      if (value === null || value === undefined || value === "") return "—";
+      return `${value}${unit}`;
+    }
+
+    function markerClass(name) {
+      return name.startsWith("U") ? "diamond" : "circle";
+    }
+
+    function markerColor(name) {
+      const colors = {
+        Ia: "#f2d21b",
+        Ib: "#00c853",
+        Ic: "#ff3d00",
+        In: "#1e88e5",
+        Ua: "#ffd54f",
+        Ub: "#69f0ae",
+        Uc: "#ff5252",
+        PFa: "#8b5cf6",
+        PFb: "#a855f7",
+        PFc: "#c084fc",
+        beta: "#64748b",
+        lambda: "#f97316"
+      };
+      return colors[name] || "#64748b";
+    }
+
+    function drawCrosshair(chart) {
+      const chartArea = chart.chartArea;
+      if (!chartArea) return;
+     
+      const pixelX = chart.$crosshairX;
+      if (pixelX == null) return;
+
+      const { ctx } = chart;
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 255, 255, 1)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pixelX, chartArea.top);
+      ctx.lineTo(pixelX, chartArea.bottom);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const crosshairPlugin = {
+      id: "crosshairPlugin",
+      afterEvent(chart, args) {
+        const e = args.event;
+        const isClickEvent = !!e && (e.type === "click" || e.type === "mousedown" || e.type === "mouseup" || e.type === "touchstart");
+
+        if (timePointSelectEl.value !== "") {
+          clearPendingHoverSync();
+          if (!isClickEvent) return;
+          timePointSelectEl.value = "";
+          selectedTimeIndex = null;
+        }
+
+        if (!e || e.type === "mouseout") {
+          clearHoverState();
+          return;
+        }
+
+        const points = chart.getElementsAtEventForMode(
+          e,
+          "index",
+          { intersect: false },
+          false
+        );
+
+        if (!points.length) {
+          clearHoverState();
+          return;
+        }
+
+        const labels = chart.data.labels || [];
+        pendingHoverSync = {
+          index: points[0].index,
+          labels,
+          anchorChart: chart,
+          pointerX: e.x,
+          pointerY: e.y
+        };
+
+        if (hoverSyncFrame !== null) return;
+        hoverSyncFrame = requestAnimationFrame(() => {
+          hoverSyncFrame = null;
+          if (!pendingHoverSync) return;
+          const task = pendingHoverSync;
+          pendingHoverSync = null;
+          syncChartsToIndex(task.index, task.labels, task.anchorChart, {
+            x: task.pointerX,
+            y: task.pointerY
+          });
+        });
+      },
+      afterDraw(chart) {
+        drawCrosshair(chart);
+      }
+    };
+  
+    function populateTimeOptions(labels) {
+
+  const previous = timePointSelectEl.value;
+  timePointSelectEl.innerHTML =
+    `<option value="">时间点</option>` +
+    labels.map((label, index) => `<option value="${index}">${label}</option>`).join("");
+
+  if (previous !== "" && Number(previous) < labels.length) {
+    timePointSelectEl.value = previous;
+  }
+}
+
+    function activateChartAtIndex(chart, index, sharedX) {
+      if (!chart) return;
+      const datasetCount = chart.data.datasets.length;
+      const active = Array.from({ length: datasetCount }, (_, datasetIndex) => ({
+        datasetIndex,
+        index
+      }));
+
+      chart.setActiveElements(active);
+
+      const x = chart.scales.x.getPixelForValue(index);
+      const y = (chart.chartArea.top + chart.chartArea.bottom) / 2;
+
+      chart.tooltip.setActiveElements(active, { x, y });
+      chart.$crosshairX = Number.isFinite(sharedX) ? sharedX : x;
+    }
+
+    function flushHoverCharts() {
+      [currentChart, voltageChart].forEach((chart) => {
+        if (!chart) return;
+        chart.draw();
+      });
+    }
+
+    function clearPendingHoverSync() {
+      if (hoverSyncFrame !== null) {
+        cancelAnimationFrame(hoverSyncFrame);
+        hoverSyncFrame = null;
+      }
+      pendingHoverSync = null;
+    }
+
+    function clearHoverState() {
+      clearPendingHoverSync();
+      lastHoverAnchorChart = null;
+      lastTooltipIndex = null;
+      [currentChart, voltageChart].forEach((chart) => {
+        if (!chart) return;
+        chart.setActiveElements([]);
+        chart.tooltip.setActiveElements([], { x: 0, y: 0 });
+        chart.$crosshairX = null;
+        chart.draw();
+      });
+      sharedTooltipEl.style.display = "none";
+      voltageTooltipEl.style.display = "none";
+    }
+
+    function renderSharedTooltip(anchorChart, titleIndex, labels, pointer) {
+      const timeLabel = labels[titleIndex] || "";
+      const measurementDateTime = latestMeasurementDate ? `${latestMeasurementDate} ${timeLabel}` : timeLabel;
+      const wrapper = anchorChart.canvas.parentNode;
+      if (sharedTooltipEl.parentNode !== wrapper) {
+        wrapper.appendChild(sharedTooltipEl);
+      }
+      const groups = [
+        {
+          title: "电流",
+          items: [
+            { key: "Ia", label: "Ia", unit: "A" },
+            { key: "Ib", label: "Ib", unit: "A" },
+            { key: "Ic", label: "Ic", unit: "A" },
+            { key: "In", label: "In", unit: "A" }
+          ]
+        },
+        {
+          title: "电压",
+          items: [
+            { key: "Ua", label: "Ua", unit: "V" },
+            { key: "Ub", label: "Ub", unit: "V" },
+            { key: "Uc", label: "Uc", unit: "V" }
+          ]
+        },
+        {
+          title: "功率因数",
+          items: [
+            { key: "PFa", label: "PFa", unit: "" },
+            { key: "PFb", label: "PFb", unit: "" },
+            { key: "PFc", label: "PFc", unit: "" }
+          ]
+        },
+        {
+          title: "其他参数",
+          items: [
+            { key: "beta", label: "β", unit: "%" },
+            { key: "lambda", label: "λ", unit: "%" }
+          ]
+        }
+      ];
+
+      const rows = groups
+        .map((group, index) => {
+          const items = group.items
+            .map((item) => {
+              const data = latestTrendData?.[item.key] || [];
+              const value = data[titleIndex];
+              return `
+                <div class="tooltip-row">
+                  <div class="tooltip-left">
+                    <span class="tooltip-marker ${markerClass(item.key)}" style="background:${markerColor(item.key)}"></span>
+                    <span class="tooltip-name">${item.label}</span>
+                  </div>
+                  <div class="tooltip-value">${formatValue(value, item.unit)}</div>
+                </div>
+              `;
+            })
+            .join("");
+
+          return `
+            <div class="tooltip-group"><div style="font-weight:600; margin-bottom:4px; color:#374151;">${group.title}</div>${items}</div>
+            ${index < groups.length - 1 ? '<div class="tooltip-divider"></div>' : ''}
+          `;
+        })
+        .join("");
+
+      if (lastTooltipIndex !== titleIndex) {
+        sharedTooltipEl.innerHTML = `
+          <div class="tooltip-datetime">${measurementDateTime}</div>
+          <div class="tooltip-time">${timeLabel}</div>
+          ${rows}
+        `;
+        lastTooltipIndex = titleIndex;
+      }
+      sharedTooltipEl.style.display = "block";
+      voltageTooltipEl.style.display = "none";
+
+      const chartRect = wrapper.getBoundingClientRect();
+      const tooltipRect = sharedTooltipEl.getBoundingClientRect();
+      const x = anchorChart.scales.x.getPixelForValue(titleIndex);
+      const pointerX = pointer && Number.isFinite(pointer.x) ? pointer.x : x;
+      const pointerY = pointer && Number.isFinite(pointer.y)
+        ? pointer.y
+        : anchorChart.chartArea.top + (anchorChart.chartArea.bottom - anchorChart.chartArea.top) / 2;
+      const caretX = anchorChart.canvas.offsetLeft + pointerX;
+      const caretY = anchorChart.canvas.offsetTop + pointerY;
+
+      let left = caretX + 16;
+      let top = caretY - tooltipRect.height - 12;
+
+      if (left + tooltipRect.width > chartRect.width - 8) {
+        left = caretX - tooltipRect.width - 16;
+      }
+      if (left < 8) left = 8;
+      if (top < 8) top = caretY + 12;
+      if (top + tooltipRect.height > chartRect.height - 8) {
+        top = chartRect.height - tooltipRect.height - 8;
+      }
+      if (top < 8) top = 8;
+
+      sharedTooltipEl.style.left = `${left}px`;
+      sharedTooltipEl.style.top = `${top}px`;
+    }
+
+    function syncChartsToIndex(index, labels, anchorChart, pointer) {
+      if (!Number.isInteger(index) || index < 0 || index >= labels.length) return;
+
+      const baseChart = anchorChart || currentChart;
+      const sharedX = baseChart.scales.x.getPixelForValue(index);
+      const previousIndex = selectedTimeIndex;
+      selectedTimeIndex = index;
+      if (previousIndex !== index || lastHoverAnchorChart === null) {
+        activateChartAtIndex(currentChart, index, sharedX);
+        activateChartAtIndex(voltageChart, index, sharedX);
+        flushHoverCharts();
+      } else if (anchorChart !== lastHoverAnchorChart) {
+        [currentChart, voltageChart].forEach((chart) => {
+          if (!chart) return;
+          chart.$crosshairX = sharedX;
+        });
+        flushHoverCharts();
+      }
+
+      renderSharedTooltip(anchorChart || currentChart, index, labels, pointer);
+      lastHoverAnchorChart = anchorChart || currentChart;
+    }
+
+    function renderCharts(payload) {
+      latestTrendData = payload;
+      latestMeasurementDate = payload.crtime || dateInputEl.value || "";
+      const labels = buildLabels();
+      populateTimeOptions(labels);
+      const currentData = {
+        Ia: normalizeSeries(payload.Ia, labels.length),
+        Ib: normalizeSeries(payload.Ib, labels.length),
+        Ic: normalizeSeries(payload.Ic, labels.length),
+        In: normalizeSeries(payload.In, labels.length)
+      };
+      const voltageData = {
+        Ua: normalizeSeries(payload.Ua, labels.length),
+        Ub: normalizeSeries(payload.Ub, labels.length),
+        Uc: normalizeSeries(payload.Uc, labels.length)
+      };
+
+      if (currentChart) currentChart.destroy();
+      currentChart = new Chart(currentCtx, {
+        plugins: [crosshairPlugin],
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            { label: "Ia", data: currentData.Ia, borderColor: "#f2d21b", pointRadius: 4, pointStyle: "circle", pointBackgroundColor: "#f2d21b", pointBorderColor: "#f2d21b", pointBorderWidth: 0, borderWidth: 3, tension: 0.35, cubicInterpolationMode: "monotone" },
+            { label: "Ib", data: currentData.Ib, borderColor: "#00c853", pointRadius: 4, pointStyle: "circle", pointBackgroundColor: "#00c853", pointBorderColor: "#00c853", pointBorderWidth: 0, borderWidth: 3, tension: 0.35, cubicInterpolationMode: "monotone" },
+            { label: "Ic", data: currentData.Ic, borderColor: "#ff3d00", pointRadius: 4, pointStyle: "circle", pointBackgroundColor: "#ff3d00", pointBorderColor: "#ff3d00", pointBorderWidth: 0, borderWidth: 3, tension: 0.35, cubicInterpolationMode: "monotone" },
+            { label: "In", data: currentData.In, borderColor: "#1e88e5", pointRadius: 4, pointStyle: "circle", pointBackgroundColor: "#1e88e5", pointBorderColor: "#1e88e5", pointBorderWidth: 0, borderWidth: 3, tension: 0.35, cubicInterpolationMode: "monotone" }
+          ]
+        },
+        options: {
+          clip: false,  
+          responsive: true,
+          interaction: { mode: "index", intersect: false, axis: "x" },
+
+          plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false }
+          },
+          scales: {
+            x: {
+              alignToPixels: true,
+              ticks: {
+                color: "#cfd3d8",
+                autoSkip: false,
+                minRotation: 0,
+                maxRotation: 0,
+                font: { style: "normal" },
+                callback: function(value, index) {
+                  return index % 3 === 0 ? this.getLabelForValue(value) : "";
+                }
+              },
+              grid: {
+                color: function(context) {
+                  return context.index % 3 === 0 ? "#444" : "rgba(68, 68, 68, 0)";
+                }
+              }
+            },
+            y: {
+              alignToPixels: true,
+              afterFit: function(scale) {
+                scale.width = 64;
+              },
+              title: {
+                display: true,
+                text: "电流(A)",
+                color: "#ffffff"
+              },
+              min: 0,
+              max: 30,
+              ticks: {
+                stepSize: 5,
+                color: "#cfd3d8",
+                callback: (value) => `${value}A`
+              },
+              grid: { color: "#444" }
+            }
+          }
+        }
+      });
+
+      if (voltageChart) voltageChart.destroy();
+      voltageChart = new Chart(voltageCtx, {
+        plugins: [crosshairPlugin],
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            { label: "Ua", data: voltageData.Ua, borderColor: "#ffd54f", pointRadius: 7, pointStyle: "rectRot", pointBackgroundColor: "#ffd54f", pointBorderColor: "#ffd54f", pointBorderWidth: 0, borderWidth: 5, tension: 0.35, cubicInterpolationMode: "monotone" },
+            { label: "Ub", data: voltageData.Ub, borderColor: "#69f0ae", pointRadius: 7, pointStyle: "rectRot", pointBackgroundColor: "#69f0ae", pointBorderColor: "#69f0ae", pointBorderWidth: 0, borderWidth: 5, tension: 0.35, cubicInterpolationMode: "monotone" },
+            { label: "Uc", data: voltageData.Uc, borderColor: "#ff5252", pointRadius: 7, pointStyle: "rectRot", pointBackgroundColor: "#ff5252", pointBorderColor: "#ff5252", pointBorderWidth: 0, borderWidth: 5, tension: 0.35, cubicInterpolationMode: "monotone" }
+          ]
+        },
+        options: {
+          clip: false,   
+          responsive: true,
+          interaction: { mode: "index", intersect: false, axis: "x" },
+          plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false }
+          },
+          scales: {
+            x: {
+              alignToPixels: true,
+              ticks: {
+                color: "#cfd3d8",
+                autoSkip: false,
+                minRotation: 0,
+                maxRotation: 0,
+                font: { style: "normal" },
+                callback: function(value, index) {
+                  return index % 3 === 0 ? this.getLabelForValue(value) : "";
+                }
+              },
+              grid: {
+                color: function(context) {
+                  return context.index % 3 === 0 ? "#444" : "rgba(68, 68, 68, 0)";
+                }
+              }
+            },
+            y: {
+              alignToPixels: true,
+              afterFit: function(scale) {
+                scale.width = 64;
+              },
+              title: {
+                display: true,
+                text: "电压(V)",
+                color: "#ffffff"
+              },
+              min: 0,
+              max: 250,
+              ticks: {
+                stepSize: 50,
+                color: "#cfd3d8",
+                callback: (value) => `${value}V`
+              },
+              grid: { color: "#444" }
+            }
+          }
+        }
+      });
+        if (selectedTimeIndex !== null) {
+          syncChartsToIndex(selectedTimeIndex, labels, currentChart);
+        }   
+    }
+
+    function loadTrend() {
+      requestJson("/api/unbalanced/getnowi.do", { gsd, tqbh, crtime: dateInputEl.value })
+        .then(renderCharts);
+    }
+    timePointSelectEl.addEventListener("change", (event) => {
+  const value = event.target.value;
+
+  if (value === "") {
+    selectedTimeIndex = null;
+    clearHoverState();
+    return;
+  }
+
+  const index = Number(value);
+  const labels = buildLabels();
+  clearPendingHoverSync();
+  syncChartsToIndex(index, labels, currentChart);
+});
+
+    document.getElementById("fetchBtn").addEventListener("click", loadTrend);
+    loadTrend();
+  </script>
+</body>
+</html>

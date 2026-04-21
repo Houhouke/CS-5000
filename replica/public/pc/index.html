@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>登录</title>
+  <link rel="stylesheet" href="/assets/login.css" />
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-card">
+      <h1 class="login-title">登 录</h1>
+      <div class="login-row">
+        <div class="login-label"><span class="login-required">*</span>账号：</div>
+        <input id="username" class="login-input" type="text" placeholder="请输入账号" />
+      </div>
+      <div class="login-row">
+        <div class="login-label"><span class="login-required">*</span>密码：</div>
+        <div class="login-input-wrap">
+          <input id="password" class="login-input" type="password" placeholder="请输入密码" />
+          <button class="login-eye" id="togglePwd" type="button">显示</button>
+        </div>
+      </div>
+      <div class="login-buttons">
+        <button class="login-btn secondary" type="button">注册</button>
+        <button class="login-btn" id="loginBtn" type="button">登录</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const toggleBtn = document.getElementById("togglePwd");
+    const pwdInput = document.getElementById("password");
+
+    toggleBtn.addEventListener("click", () => {
+      if (pwdInput.type === "password") {
+        pwdInput.type = "text";
+        toggleBtn.textContent = "隐藏";
+      } else {
+        pwdInput.type = "password";
+        toggleBtn.textContent = "显示";
+      }
+    });
+
+    // 登录按钮：调用后端接口
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      if (!username || !password) {
+        alert("请先填写账号和密码");
+        return;
+      }
+
+      fetch("/api/unbalanced/login.do", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data && data.user) {
+            window.location.href = "/pc/home/show/";
+          } else {
+            alert("账号或密码错误");
+          }
+        })
+        .catch(() => {
+          alert("登录失败，请确认后端已启动");
+        });
+    });
+  </script>
+</body>
+</html>

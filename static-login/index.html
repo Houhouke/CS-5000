@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>登录</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!--
+    页面结构说明：
+    1) 背景层：纯色背景，撑满整个视口
+    2) 卡片层：居中的白色登录卡片
+    3) 表单层：标题 + 两行输入 + 两个按钮
+  -->
+  <div class="page">
+    <div class="login-card">
+      <h1 class="title">登 录</h1>
+
+      <!-- 登录表单（静态页面，不提交到后端） -->
+      <form class="login-form" action="javascript:void(0)">
+        <!-- 账号输入行 -->
+        <div class="form-row">
+          <label class="label" for="username">
+            <span class="required">*</span> 账号：
+          </label>
+          <input
+            id="username"
+            class="input"
+            type="text"
+            placeholder="请输入账号"
+            autocomplete="username"
+          />
+        </div>
+
+        <!-- 密码输入行 -->
+        <div class="form-row">
+          <label class="label" for="password">
+            <span class="required">*</span> 密码：
+          </label>
+          <input
+            id="password"
+            class="input"
+            type="password"
+            placeholder="请输入密码"
+            autocomplete="current-password"
+          />
+        </div>
+
+        <!-- 按钮区：左注册，右登录 -->
+        <div class="button-row">
+          <button class="btn secondary" type="button">注册</button>
+          <button class="btn primary" type="button" id="loginBtn">登录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
